@@ -2,24 +2,51 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 // UI Elements
+const cabinet = document.getElementById('cabinet');
 const scoreEl = document.getElementById('score');
 const highScoreEl = document.getElementById('high-score');
 const ballsEl = document.getElementById('balls');
 const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlaySub = document.getElementById('overlay-sub');
+const btnMute = document.getElementById('btn-mute');
 
 // Web Audio API Synthesizer (Odyssey² style square waves)
 let audioCtx = null;
+let isMuted = localStorage.getItem('thunderball_muted') === 'true';
+
+function updateMuteUI() {
+  btnMute.textContent = isMuted ? 'SOUND: OFF' : 'SOUND: ON';
+  btnMute.classList.toggle('muted', isMuted);
+}
+updateMuteUI();
+
+function toggleMute() {
+  isMuted = !isMuted;
+  localStorage.setItem('thunderball_muted', isMuted);
+  updateMuteUI();
+  if (!isMuted) {
+    initAudio();
+    playTone(520, 0.08, 'square', 780);
+  }
+}
+
+btnMute.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleMute();
+});
 
 function initAudio() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
 }
 
 function playTone(freq, duration, type = 'square', slideTo = null) {
-  if (!audioCtx) return;
+  if (isMuted || !audioCtx) return;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = type;
@@ -41,6 +68,13 @@ let score = 0;
 let highScore = parseInt(localStorage.getItem('thunderball_high')) || 0;
 let ballsLeft = 3;
 highScoreEl.textContent = formatScore(highScore);
+
+// Nudge & Tilt State
+let nudgeCount = 0;
+let nudgeCooldown = 0;
+let tilted = false;
+let statusBanner = '';
+let statusBannerTimer = 0;
 
 // Physics Constants
 const GRAVITY = 0.22;
@@ -118,21 +152,14 @@ const slingshots = [
 
 // Static Walls (Playfield boundaries & shooter lane)
 const walls = [
-  // Outer Borders
-  { x1: 20, y1: 20, x2: 465, y2: 20 },   // Top
-  { x1: 20, y1: 20, x2: 20, y2: 620 },    // Left
-  { x1: 465, y1: 20, x2: 465, y2: 620 },  // Right
-  // Shooter Lane Divider
+  { x1: 20, y1: 20, x2: 465, y2: 20 },
+  { x1: 20, y1: 20, x2: 20, y2: 620 },
+  { x1: 465, y1: 20, x2: 465, y2: 620 },
   { x1: 435, y1: 120, x2: 435, y2: 620 },
-  // Top Right Arch Guide
   { x1: 380, y1: 20, x2: 465, y2: 95 },
-  // Top Left Arch Guide
   { x1: 20, y1: 95, x2: 100, y2: 20 },
-  // Left Gutter Funnel to Flipper
   { x1: 20, y1: 520, x2: 145, y2: 575 },
-  // Right Gutter Funnel to Flipper
   { x1: 435, y1: 520, x2: 295, y2: 575 },
-  // Upper Lane Dividers
   { x1: 185, y1: 55, x2: 185, y2: 105 },
   { x1: 250, y1: 55, x2: 250, y2: 105 }
 ];
@@ -142,6 +169,7 @@ function formatScore(num) {
 }
 
 function addScore(pts) {
+  if (tilted) return;
   score += pts;
   scoreEl.textContent = formatScore(score);
   if (score > highScore) {
@@ -151,6 +179,11 @@ function addScore(pts) {
   }
 }
 
+function showBanner(text, frames = 55) {
+  statusBanner = text;
+  statusBannerTimer = frames;
+}
+
 function resetBall() {
   ball.x = 450;
   ball.y = 540;
@@ -158,6 +191,9 @@ function resetBall() {
   ball.vy = 0;
   ball.inLane = true;
   plunger.charge = 0;
+  nudgeCount = 0;
+  tilted = false;
+  statusBannerTimer = 0;
 }
 
 function startGame() {
@@ -178,15 +214,55 @@ function releasePlunger() {
   if (ball.inLane && ball.y > 480) {
     const power = Math.max(8, plunger.charge);
     ball.vy = -power;
-    ball.vx = -0.6; // Slight leftward kick at top arch
+    ball.vx = -0.6;
     playTone(150, 0.25, 'sawtooth', 520);
   }
   plunger.charging = false;
   plunger.charge = 0;
 }
 
+function nudgeTable() {
+  if (gameState !== 'PLAYING' || tilted || nudgeCooldown > 0) return;
+  initAudio();
+
+  nudgeCount++;
+  nudgeCooldown = 25;
+
+  // Trigger cabinet shake animation
+  cabinet.classList.remove('nudged');
+  void cabinet.offsetWidth;
+  cabinet.classList.add('nudged');
+
+  if (nudgeCount >= 3) {
+    tilted = true;
+    leftFlipper.pressed = false;
+    rightFlipper.pressed = false;
+    showBanner('TILT!', 140);
+    playTone(130, 0.5, 'sawtooth', 55);
+    return;
+  }
+
+  // Apply upward and slight horizontal bump when ball is in playfield
+  if (!ball.inLane) {
+    const sidePush = (ball.x < 220 ? 1 : -1) * 1.6;
+    ball.vx += sidePush;
+    ball.vy -= 2.4;
+  }
+
+  showBanner(nudgeCount === 2 ? 'DANGER!' : 'NUDGE!', 45);
+  playTone(160, 0.1, 'square', 240);
+}
+
 // Input Handling
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyS') {
+    toggleMute();
+    return;
+  }
+  if (e.code === 'KeyN' || e.code === 'ArrowUp') {
+    nudgeTable();
+    return;
+  }
   if (e.code === 'Space') {
     if (gameState !== 'PLAYING') {
       startGame();
@@ -202,16 +278,16 @@ window.addEventListener('keydown', (e) => {
     }
   }
   if (e.code === 'KeyZ' || e.code === 'ArrowLeft') {
-    if (!leftFlipper.pressed && gameState === 'PLAYING') {
+    if (!tilted && !leftFlipper.pressed && gameState === 'PLAYING') {
       playTone(180, 0.06, 'square', 280);
     }
-    leftFlipper.pressed = true;
+    if (!tilted) leftFlipper.pressed = true;
   }
   if (e.code === 'KeyM' || e.code === 'ArrowRight') {
-    if (!rightFlipper.pressed && gameState === 'PLAYING') {
+    if (!tilted && !rightFlipper.pressed && gameState === 'PLAYING') {
       playTone(180, 0.06, 'square', 280);
     }
-    rightFlipper.pressed = true;
+    if (!tilted) rightFlipper.pressed = true;
   }
 });
 
@@ -234,15 +310,28 @@ overlay.addEventListener('click', () => {
 
 const btnLeft = document.getElementById('btn-left');
 const btnRight = document.getElementById('btn-right');
+const btnNudge = document.getElementById('btn-nudge');
 const btnLaunch = document.getElementById('btn-launch');
 
-btnLeft.addEventListener('pointerdown', () => { leftFlipper.pressed = true; playTone(180, 0.06, 'square', 280); });
+btnLeft.addEventListener('pointerdown', () => {
+  if (tilted) return;
+  leftFlipper.pressed = true;
+  playTone(180, 0.06, 'square', 280);
+});
 btnLeft.addEventListener('pointerup', () => leftFlipper.pressed = false);
 btnLeft.addEventListener('pointerleave', () => leftFlipper.pressed = false);
 
-btnRight.addEventListener('pointerdown', () => { rightFlipper.pressed = true; playTone(180, 0.06, 'square', 280); });
+btnRight.addEventListener('pointerdown', () => {
+  if (tilted) return;
+  rightFlipper.pressed = true;
+  playTone(180, 0.06, 'square', 280);
+});
 btnRight.addEventListener('pointerup', () => rightFlipper.pressed = false);
 btnRight.addEventListener('pointerleave', () => rightFlipper.pressed = false);
+
+btnNudge.addEventListener('pointerdown', () => {
+  nudgeTable();
+});
 
 btnLaunch.addEventListener('pointerdown', () => {
   if (gameState !== 'PLAYING') startGame();
@@ -264,7 +353,7 @@ function closestPointOnSegment(px, py, x1, y1, x2, y2) {
 
 function updateFlipper(flipper) {
   const prevAngle = flipper.angle;
-  const target = flipper.pressed ? flipper.activeAngle : flipper.restAngle;
+  const target = (!tilted && flipper.pressed) ? flipper.activeAngle : flipper.restAngle;
   const speed = 0.38;
 
   if (Math.abs(target - flipper.angle) < speed) {
@@ -290,13 +379,11 @@ function updateFlipper(flipper) {
     ball.x = closest.x + nx * minDist;
     ball.y = closest.y + ny * minDist;
 
-    // Reflect velocity
     const dot = ball.vx * nx + ball.vy * ny;
     ball.vx = (ball.vx - 2 * dot * nx) * 0.85;
     ball.vy = (ball.vy - 2 * dot * ny) * 0.85;
 
-    // Add flipper swing boost
-    if (flipper.pressed && Math.abs(flipper.angularVel) > 0.01) {
+    if (!tilted && flipper.pressed && Math.abs(flipper.angularVel) > 0.01) {
       const distFromPivot = Math.hypot(closest.x - flipper.x, closest.y - flipper.y);
       const boost = (distFromPivot / flipper.length) * 11;
       ball.vy -= boost;
@@ -308,6 +395,9 @@ function updateFlipper(flipper) {
 
 function update() {
   if (gameState !== 'PLAYING') return;
+
+  if (nudgeCooldown > 0) nudgeCooldown--;
+  if (statusBannerTimer > 0 && !tilted) statusBannerTimer--;
 
   // Plunger charge
   if (plunger.charging && plunger.charge < plunger.maxCharge) {
@@ -321,7 +411,6 @@ function update() {
   // Sub-stepping for reliable collision detection
   const steps = 4;
   for (let s = 0; s < steps; s++) {
-    // Apply gravity & friction if not resting on plunger
     if (!(ball.inLane && ball.y >= 540 - plunger.charge * 1.2 && Math.abs(ball.vy) < 0.5)) {
       ball.vy += GRAVITY / steps;
       ball.vx *= Math.pow(FRICTION, 1 / steps);
@@ -333,12 +422,10 @@ function update() {
       ball.vy = 0;
     }
 
-    // Check if ball left shooter lane
     if (ball.x < 425 && ball.y < 140) {
       ball.inLane = false;
     }
 
-    // One-way gate at top of shooter lane
     if (!ball.inLane && ball.x > 425 && ball.y < 130) {
       ball.x = 425;
       ball.vx = -Math.abs(ball.vx) * 0.8;
@@ -376,13 +463,15 @@ function update() {
         ball.x = b.x + nx * (BALL_RADIUS + b.r);
         ball.y = b.y + ny * (BALL_RADIUS + b.r);
 
-        const bounceSpeed = Math.max(7.5, Math.hypot(ball.vx, ball.vy) * 1.15);
+        const bounceSpeed = tilted ? 4.5 : Math.max(7.5, Math.hypot(ball.vx, ball.vy) * 1.15);
         ball.vx = nx * bounceSpeed;
         ball.vy = ny * bounceSpeed;
 
-        b.flash = 8;
-        addScore(b.points);
-        playTone(550, 0.09, 'square', 880);
+        if (!tilted) {
+          b.flash = 8;
+          addScore(b.points);
+          playTone(550, 0.09, 'square', 880);
+        }
       }
     });
 
@@ -416,7 +505,6 @@ function update() {
             ny = awayY / awayLen;
           }
 
-          // Ensure normal points outward from triangle center
           if ((closest.x + nx - cx) ** 2 + (closest.y + ny - cy) ** 2 <
             (closest.x - nx - cx) ** 2 + (closest.y - ny - cy) ** 2) {
             nx = -nx;
@@ -431,7 +519,7 @@ function update() {
             ball.vx -= 1.6 * dot * nx;
             ball.vy -= 1.6 * dot * ny;
 
-            if (idx === 0 && sl.cooldown <= 0) {
+            if (!tilted && idx === 0 && sl.cooldown <= 0) {
               const kick = 5.5;
               ball.vx += nx * kick;
               ball.vy = Math.min(ball.vy - 2.0, ny * kick);
@@ -451,27 +539,28 @@ function update() {
   });
 
   // Top Rollover Lanes
-  lanes.forEach(lane => {
-    if (
-      ball.x > lane.x &&
-      ball.x < lane.x + lane.w &&
-      ball.y > lane.y &&
-      ball.y < lane.y + lane.h
-    ) {
-      if (!lane.lit) {
-        lane.lit = true;
-        addScore(lane.points);
-        playTone(700, 0.12, 'square', 1050);
+  if (!tilted) {
+    lanes.forEach(lane => {
+      if (
+        ball.x > lane.x &&
+        ball.x < lane.x + lane.w &&
+        ball.y > lane.y &&
+        ball.y < lane.y + lane.h
+      ) {
+        if (!lane.lit) {
+          lane.lit = true;
+          addScore(lane.points);
+          playTone(700, 0.12, 'square', 1050);
 
-        // Bonus if all 3 lanes lit
-        if (lanes.every(l => l.lit)) {
-          addScore(2000);
-          playTone(440, 0.4, 'square', 1320);
-          setTimeout(() => lanes.forEach(l => l.lit = false), 600);
+          if (lanes.every(l => l.lit)) {
+            addScore(2000);
+            playTone(440, 0.4, 'square', 1320);
+            setTimeout(() => lanes.forEach(l => l.lit = false), 600);
+          }
         }
       }
-    }
-  });
+    });
+  }
 
   // Drain Check
   if (ball.y > canvas.height + 20) {
@@ -482,7 +571,7 @@ function update() {
     if (ballsLeft <= 0) {
       gameState = 'GAMEOVER';
       overlayTitle.textContent = 'GAME OVER';
-      overlaySub.textContent = `FINAL SCORE: ${formatScore(score)} - PRESS SPACE`;
+      overlaySub.textContent = `FINAL SCORE: ${formatScore(score)} - TAP TO PLAY`;
       overlay.classList.remove('hidden');
     } else {
       resetBall();
@@ -526,7 +615,15 @@ function draw() {
   ctx.fillText('THUNDERBALL', 220, 412);
   ctx.fillText('TRIBUTE', 220, 439);
 
-  // Draw Walls (Chunky retro lines)
+  // Draw Nudge / Tilt Status Banner
+  if (tilted || statusBannerTimer > 0) {
+    ctx.fillStyle = tilted ? '#ff006e' : '#ff9f1c';
+    ctx.font = 'bold 26px Courier New';
+    ctx.textAlign = 'center';
+    ctx.fillText(tilted ? 'TILT!' : statusBanner, 220, 348);
+  }
+
+  // Draw Walls
   ctx.strokeStyle = '#3a86ff';
   ctx.lineWidth = 6;
   ctx.lineCap = 'square';
@@ -549,7 +646,7 @@ function draw() {
     ctx.fill();
   });
 
-  // Draw Bumpers (Octagonal/Blocky Odyssey² style)
+  // Draw Bumpers
   bumpers.forEach(b => {
     ctx.fillStyle = b.flash > 0 ? '#ffffff' : b.color;
     if (b.flash > 0) b.flash--;
@@ -579,7 +676,7 @@ function draw() {
     ctx.save();
     ctx.translate(f.x, f.y);
     ctx.rotate(f.angle);
-    ctx.fillStyle = '#00f5d4';
+    ctx.fillStyle = tilted ? '#555b6e' : '#00f5d4';
     ctx.fillRect(0, -f.width / 2, f.length, f.width);
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
@@ -587,7 +684,7 @@ function draw() {
     ctx.restore();
   });
 
-  // Draw Ball (Square-ish pixel-styled glowing sphere)
+  // Draw Ball
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(ball.x, ball.y, BALL_RADIUS, 0, Math.PI * 2);
@@ -602,5 +699,4 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// Start render loop
 loop();
