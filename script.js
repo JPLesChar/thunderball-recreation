@@ -112,8 +112,8 @@ const lanes = [
 
 // Slingshots (Triangles above flippers)
 const slingshots = [
-  { x1: 75, y1: 440, x2: 115, y2: 520, x3: 75, y3: 520, flash: 0 },
-  { x1: 365, y1: 440, x2: 325, y2: 520, x3: 365, y3: 520, flash: 0 }
+  { x1: 75, y1: 440, x2: 115, y2: 520, x3: 75, y3: 520, flash: 0, cooldown: 0 },
+  { x1: 365, y1: 440, x2: 325, y2: 520, x3: 365, y3: 520, flash: 0, cooldown: 0 }
 ];
 
 // Static Walls (Playfield boundaries & shooter lane)
@@ -346,7 +346,6 @@ function update() {
 
     // Wall Collisions
     walls.forEach(w => {
-      // Skip shooter divider if ball is still inside shooter lane below y=120
       const closest = closestPointOnSegment(ball.x, ball.y, w.x1, w.y1, w.x2, w.y2);
       const dx = ball.x - closest.x;
       const dy = ball.y - closest.y;
@@ -389,33 +388,67 @@ function update() {
 
     // Slingshot Collisions
     slingshots.forEach(sl => {
+      const cx = (sl.x1 + sl.x2 + sl.x3) / 3;
+      const cy = (sl.y1 + sl.y2 + sl.y3) / 3;
+
       const edges = [
         [sl.x1, sl.y1, sl.x2, sl.y2],
         [sl.x2, sl.y2, sl.x3, sl.y3],
         [sl.x3, sl.y3, sl.x1, sl.y1]
       ];
+
       edges.forEach((edge, idx) => {
         const closest = closestPointOnSegment(ball.x, ball.y, edge[0], edge[1], edge[2], edge[3]);
         const dx = ball.x - closest.x;
         const dy = ball.y - closest.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < BALL_RADIUS && dist > 0) {
-          const nx = dx / dist;
-          const ny = dy / dist;
-          ball.x = closest.x + nx * BALL_RADIUS;
-          ball.y = closest.y + ny * BALL_RADIUS;
-          const kick = idx === 0 ? 8.5 : 4; // Hypotenuse kicks hard
-          ball.vx = nx * kick;
-          ball.vy = ny * kick;
-          if (idx === 0) {
-            sl.flash = 8;
-            addScore(50);
-            playTone(400, 0.07, 'sawtooth', 700);
+
+        if (dist < BALL_RADIUS) {
+          let nx, ny;
+          if (dist > 0.0001) {
+            nx = dx / dist;
+            ny = dy / dist;
+          } else {
+            const awayX = closest.x - cx;
+            const awayY = closest.y - cy;
+            const awayLen = Math.hypot(awayX, awayY) || 1;
+            nx = awayX / awayLen;
+            ny = awayY / awayLen;
+          }
+
+          // Ensure normal points outward from triangle center
+          if ((closest.x + nx - cx) ** 2 + (closest.y + ny - cy) ** 2 <
+            (closest.x - nx - cx) ** 2 + (closest.y - ny - cy) ** 2) {
+            nx = -nx;
+            ny = -ny;
+          }
+
+          ball.x = closest.x + nx * (BALL_RADIUS + 0.5);
+          ball.y = closest.y + ny * (BALL_RADIUS + 0.5);
+
+          const dot = ball.vx * nx + ball.vy * ny;
+          if (dot < 0) {
+            ball.vx -= 1.6 * dot * nx;
+            ball.vy -= 1.6 * dot * ny;
+
+            if (idx === 0 && sl.cooldown <= 0) {
+              const kick = 5.5;
+              ball.vx += nx * kick;
+              ball.vy = Math.min(ball.vy - 2.0, ny * kick);
+              sl.cooldown = 10;
+              sl.flash = 8;
+              addScore(50);
+              playTone(400, 0.07, 'sawtooth', 700);
+            }
           }
         }
       });
     });
   }
+
+  slingshots.forEach(sl => {
+    if (sl.cooldown > 0) sl.cooldown--;
+  });
 
   // Top Rollover Lanes
   lanes.forEach(lane => {
@@ -570,4 +603,3 @@ function loop() {
 
 // Start render loop
 loop();
-
