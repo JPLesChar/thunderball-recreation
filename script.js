@@ -389,186 +389,221 @@ function update() {
     });
 
     // Slingshot Collisions
+    // Slingshot Collisions
     slingshots.forEach(sl => {
+      const cx = (sl.x1 + sl.x2 + sl.x3) / 3;
+      const cy = (sl.y1 + sl.y2 + sl.y3) / 3;
+
       const edges = [
         [sl.x1, sl.y1, sl.x2, sl.y2],
         [sl.x2, sl.y2, sl.x3, sl.y3],
         [sl.x3, sl.y3, sl.x1, sl.y1]
       ];
+
       edges.forEach((edge, idx) => {
         const closest = closestPointOnSegment(ball.x, ball.y, edge[0], edge[1], edge[2], edge[3]);
-        const dx = ball.x - closest.x;
-        const dy = ball.y - closest.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < BALL_RADIUS && dist > 0) {
-          const nx = dx / dist;
-          const ny = dy / dist;
-          ball.x = closest.x + nx * BALL_RADIUS;
-          ball.y = closest.y + ny * BALL_RADIUS;
-          const kick = idx === 0 ? 8.5 : 4; // Hypotenuse kicks hard
-          ball.vx = nx * kick;
-          ball.vy = ny * kick;
-          if (idx === 0) {
-            sl.flash = 8;
-            addScore(50);
-            playTone(400, 0.07, 'sawtooth', 700);
+        let dx = ball.x - closest.x;
+        let dy = ball.y - closest.y;
+        let dist = Math.hypot(dx, dy);
+
+        if (dist < BALL_RADIUS) {
+          let nx, ny;
+          if (dist > 0.0001) {
+            nx = dx / dist;
+            ny = dy / dist;
+          } else {
+            // Fallback normal pointing away from triangle centroid
+            const awayX = closest.x - cx;
+            const awayY = closest.y - cy;
+            const awayLen = Math.hypot(awayX, awayY) || 1;
+            nx = awayX / awayLen;
+            ny = awayY / awayLen;
+          }
+
+          // Ensure normal points outward from triangle center
+          if ((closest.x + nx - cx) ** 2 + (closest.y + ny - cy) ** 2 <
+            (closest.x - nx - cx) ** 2 + (closest.y - ny - cy) ** 2) {
+            nx = -nx;
+            ny = -ny;
+          }
+
+          // Push ball outside the edge
+          ball.x = closest.x + nx * (BALL_RADIUS + 0.5);
+          ball.y = closest.y + ny * (BALL_RADIUS + 0.5);
+
+          const dot = ball.vx * nx + ball.vy * ny;
+          if (dot < 0) {
+            // Reflect inward component first
+            ball.vx -= 1.6 * dot * nx;
+            ball.vy -= 1.6 * dot * ny;
+
+            // Apply slingshot kick only on hypotenuse and when cooldown has expired
+            if (idx === 0 && sl.cooldown <= 0) {
+              const kick = 5.5;
+              ball.vx += nx * kick;
+              ball.vy = Math.min(ball.vy - 2.0, ny * kick);
+              sl.cooldown = 10;
+              sl.flash = 8;
+              addScore(50);
+              playTone(400, 0.07, 'sawtooth', 700);
+            }
           }
         }
       });
     });
-  }
 
-  // Top Rollover Lanes
-  lanes.forEach(lane => {
-    if (
-      ball.x > lane.x &&
-      ball.x < lane.x + lane.w &&
-      ball.y > lane.y &&
-      ball.y < lane.y + lane.h
-    ) {
-      if (!lane.lit) {
-        lane.lit = true;
-        addScore(lane.points);
-        playTone(700, 0.12, 'square', 1050);
 
-        // Bonus if all 3 lanes lit
-        if (lanes.every(l => l.lit)) {
-          addScore(2000);
-          playTone(440, 0.4, 'square', 1320);
-          setTimeout(() => lanes.forEach(l => l.lit = false), 600);
+    // Top Rollover Lanes
+    lanes.forEach(lane => {
+      if (
+        ball.x > lane.x &&
+        ball.x < lane.x + lane.w &&
+        ball.y > lane.y &&
+        ball.y < lane.y + lane.h
+      ) {
+        if (!lane.lit) {
+          lane.lit = true;
+          addScore(lane.points);
+          playTone(700, 0.12, 'square', 1050);
+
+          // Bonus if all 3 lanes lit
+          if (lanes.every(l => l.lit)) {
+            addScore(2000);
+            playTone(440, 0.4, 'square', 1320);
+            setTimeout(() => lanes.forEach(l => l.lit = false), 600);
+          }
         }
       }
+    });
+
+    // Drain Check
+    if (ball.y > canvas.height + 20) {
+      ballsLeft--;
+      ballsEl.textContent = ballsLeft;
+      playTone(250, 0.45, 'sawtooth', 65);
+
+      if (ballsLeft <= 0) {
+        gameState = 'GAMEOVER';
+        overlayTitle.textContent = 'GAME OVER';
+        overlaySub.textContent = `FINAL SCORE: ${formatScore(score)} - PRESS SPACE`;
+        overlay.classList.remove('hidden');
+      } else {
+        resetBall();
+      }
     }
-  });
+  }
 
-  // Drain Check
-  if (ball.y > canvas.height + 20) {
-    ballsLeft--;
-    ballsEl.textContent = ballsLeft;
-    playTone(250, 0.45, 'sawtooth', 65);
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    if (ballsLeft <= 0) {
-      gameState = 'GAMEOVER';
-      overlayTitle.textContent = 'GAME OVER';
-      overlaySub.textContent = `FINAL SCORE: ${formatScore(score)} - PRESS SPACE`;
-      overlay.classList.remove('hidden');
-    } else {
-      resetBall();
+    // Subtle Odyssey² background grid
+    ctx.strokeStyle = 'rgba(58, 134, 255, 0.12)';
+    ctx.lineWidth = 1;
+    for (let x = 20; x < canvas.width; x += 20) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+      ctx.stroke();
     }
-  }
-}
+    for (let y = 20; y < canvas.height; y += 20) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
 
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Draw Top Rollover Lanes
+    lanes.forEach(lane => {
+      ctx.fillStyle = lane.lit ? '#ffde00' : '#1d3557';
+      ctx.fillRect(lane.x, lane.y, lane.w, lane.h);
+      ctx.strokeStyle = '#00f5d4';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(lane.x, lane.y, lane.w, lane.h);
+    });
 
-  // Subtle Odyssey² background grid
-  ctx.strokeStyle = 'rgba(58, 134, 255, 0.12)';
-  ctx.lineWidth = 1;
-  for (let x = 20; x < canvas.width; x += 20) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, canvas.height);
-    ctx.stroke();
-  }
-  for (let y = 20; y < canvas.height; y += 20) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(canvas.width, y);
-    ctx.stroke();
-  }
-
-  // Draw Top Rollover Lanes
-  lanes.forEach(lane => {
-    ctx.fillStyle = lane.lit ? '#ffde00' : '#1d3557';
-    ctx.fillRect(lane.x, lane.y, lane.w, lane.h);
-    ctx.strokeStyle = '#00f5d4';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(lane.x, lane.y, lane.w, lane.h);
-  });
-
-  // Draw Center Odyssey² Graphic Emblem
-  ctx.fillStyle = 'rgba(255, 222, 0, 0.15)';
-  ctx.font = 'bold 22px Courier New';
-  ctx.textAlign = 'center';
-  ctx.fillText('ODYSSEY²', 220, 385);
-  ctx.fillText('THUNDERBALL', 220, 412);
-
-  // Draw Walls (Chunky retro lines)
-  ctx.strokeStyle = '#3a86ff';
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'square';
-  walls.forEach(w => {
-    ctx.beginPath();
-    ctx.moveTo(w.x1, w.y1);
-    ctx.lineTo(w.x2, w.y2);
-    ctx.stroke();
-  });
-
-  // Draw Slingshots
-  slingshots.forEach(sl => {
-    ctx.fillStyle = sl.flash > 0 ? '#ffffff' : '#ff006e';
-    if (sl.flash > 0) sl.flash--;
-    ctx.beginPath();
-    ctx.moveTo(sl.x1, sl.y1);
-    ctx.lineTo(sl.x2, sl.y2);
-    ctx.lineTo(sl.x3, sl.y3);
-    ctx.closePath();
-    ctx.fill();
-  });
-
-  // Draw Bumpers (Octagonal/Blocky Odyssey² style)
-  bumpers.forEach(b => {
-    ctx.fillStyle = b.flash > 0 ? '#ffffff' : b.color;
-    if (b.flash > 0) b.flash--;
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.fillStyle = '#000000';
-    ctx.font = 'bold 11px Courier New';
+    // Draw Center Odyssey² Graphic Emblem
+    ctx.fillStyle = 'rgba(255, 222, 0, 0.15)';
+    ctx.font = 'bold 22px Courier New';
     ctx.textAlign = 'center';
-    ctx.fillText(b.points, b.x, b.y + 4);
-  });
+    ctx.fillText('ODYSSEY²', 220, 385);
+    ctx.fillText('THUNDERBALL', 220, 412);
 
-  // Draw Plunger
-  const plungerOffset = plunger.charge * 1.5;
-  ctx.fillStyle = '#ffde00';
-  ctx.fillRect(plunger.x, plunger.y + plungerOffset, plunger.width, plunger.height - plungerOffset);
-  ctx.fillStyle = '#d90429';
-  ctx.fillRect(plunger.x - 2, plunger.y + plungerOffset, plunger.width + 4, 8);
+    // Draw Walls (Chunky retro lines)
+    ctx.strokeStyle = '#3a86ff';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'square';
+    walls.forEach(w => {
+      ctx.beginPath();
+      ctx.moveTo(w.x1, w.y1);
+      ctx.lineTo(w.x2, w.y2);
+      ctx.stroke();
+    });
 
-  // Draw Flippers
-  [leftFlipper, rightFlipper].forEach(f => {
-    ctx.save();
-    ctx.translate(f.x, f.y);
-    ctx.rotate(f.angle);
-    ctx.fillStyle = '#00f5d4';
-    ctx.fillRect(0, -f.width / 2, f.length, f.width);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(0, -f.width / 2, f.length, f.width);
-    ctx.restore();
-  });
+    // Draw Slingshots
+    slingshots.forEach(sl => {
+      ctx.fillStyle = sl.flash > 0 ? '#ffffff' : '#ff006e';
+      if (sl.flash > 0) sl.flash--;
+      ctx.beginPath();
+      ctx.moveTo(sl.x1, sl.y1);
+      ctx.lineTo(sl.x2, sl.y2);
+      ctx.lineTo(sl.x3, sl.y3);
+      ctx.closePath();
+      ctx.fill();
+    });
 
-  // Draw Ball (Square-ish pixel-styled glowing sphere)
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(ball.x, ball.y, BALL_RADIUS, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#ffde00';
-  ctx.fillRect(ball.x - 3, ball.y - 3, 4, 4);
-}
+    // Draw Bumpers (Octagonal/Blocky Odyssey² style)
+    bumpers.forEach(b => {
+      ctx.fillStyle = b.flash > 0 ? '#ffffff' : b.color;
+      if (b.flash > 0) b.flash--;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
 
-function loop() {
-  update();
-  draw();
-  requestAnimationFrame(loop);
-}
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 3;
+      ctx.stroke();
 
-// Start render loop
-loop();
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 11px Courier New';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.points, b.x, b.y + 4);
+    });
+
+    // Draw Plunger
+    const plungerOffset = plunger.charge * 1.5;
+    ctx.fillStyle = '#ffde00';
+    ctx.fillRect(plunger.x, plunger.y + plungerOffset, plunger.width, plunger.height - plungerOffset);
+    ctx.fillStyle = '#d90429';
+    ctx.fillRect(plunger.x - 2, plunger.y + plungerOffset, plunger.width + 4, 8);
+
+    // Draw Flippers
+    [leftFlipper, rightFlipper].forEach(f => {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.angle);
+      ctx.fillStyle = '#00f5d4';
+      ctx.fillRect(0, -f.width / 2, f.length, f.width);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(0, -f.width / 2, f.length, f.width);
+      ctx.restore();
+    });
+
+    // Draw Ball (Square-ish pixel-styled glowing sphere)
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, BALL_RADIUS, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffde00';
+    ctx.fillRect(ball.x - 3, ball.y - 3, 4, 4);
+  }
+
+  function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // Start render loop
+  loop();
 
