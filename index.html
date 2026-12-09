@@ -5,27 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>THUNDERBALL! (1979) - Odyssey² Tribute</title>
-    <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#141824">
-
+    <link rel="stylesheet" href="style.css">
 </head>
 
-<script>
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./service-worker.js').catch((err) => {
-                console.error('Service worker registration failed:', err);
-            });
-        });
-    }
-</script>
-
-
 <body>
-    <div class="crt-container">
+    <div class="crt-container" id="cabinet">
         <div class="header">
-            <h1>THUNDERBALL!</h1>
+            <div class="title-row">
+                <h1>THUNDERBALL!</h1>
+                <button id="btn-mute" class="mute-btn" type="button" aria-label="Toggle Sound">SOUND: ON</button>
+            </div>
             <div class="scoreboard">
                 <div class="score-box">
                     <span class="label">SCORE</span>
@@ -46,24 +37,36 @@
             <canvas id="gameCanvas" width="480" height="640"></canvas>
             <div id="overlay" class="overlay">
                 <h2 id="overlay-title">SELECT GAME</h2>
-                <p id="overlay-sub">PRESS [SPACE] OR CLICK TO START</p>
+                <p id="overlay-sub">PRESS [SPACE] OR TAP TO START</p>
                 <div class="controls-guide">
-                    <p><strong>Z / LEFT ARROW:</strong> Left Flipper</p>
-                    <p><strong>M / RIGHT ARROW:</strong> Right Flipper</p>
-                    <p><strong>DOWN ARROW / SPACE (Hold & Release):</strong> Plunger</p>
+                    <p><strong>Z / LEFT:</strong> Left Flipper</p>
+                    <p><strong>M / RIGHT:</strong> Right Flipper</p>
+                    <p><strong>N / UP:</strong> Nudge Table (3x = TILT)</p>
+                    <p><strong>SPACE / DOWN (Hold):</strong> Plunger</p>
+                    <p><strong>S:</strong> Mute / Unmute Sound</p>
                 </div>
             </div>
         </div>
 
         <!-- Mobile / On-screen Controls -->
         <div class="touch-controls">
-            <button id="btn-left" class="retro-btn">LEFT FLIPPER</button>
-            <button id="btn-launch" class="retro-btn launch-btn">PLUNGER</button>
-            <button id="btn-right" class="retro-btn">RIGHT FLIPPER</button>
+            <button id="btn-left" class="retro-btn" type="button">LEFT</button>
+            <button id="btn-nudge" class="retro-btn nudge-btn" type="button">NUDGE</button>
+            <button id="btn-launch" class="retro-btn launch-btn" type="button">PLUNGER</button>
+            <button id="btn-right" class="retro-btn" type="button">RIGHT</button>
         </div>
     </div>
 
     <script src="script.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js').catch((err) => {
+                    console.error('Service worker registration failed:', err);
+                });
+            });
+        }
+    </script>
 </body>
 
 </html>
