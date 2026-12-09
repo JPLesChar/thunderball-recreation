@@ -6,14 +6,20 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+html,
 body {
+    width: 100%;
+    min-height: 100%;
     background-color: #0b0c10;
     color: #ffffff;
     font-family: 'Courier New', Courier, monospace;
+}
+
+body {
     display: flex;
     justify-content: center;
-    align-items: flex-start;
-    min-height: 100dvh;
+    align-items: center;
+    min-height: 100svh;
     padding: 6px;
     overflow-x: hidden;
     overscroll-behavior: none;
@@ -24,23 +30,25 @@ body {
     border: 3px solid #2c3545;
     border-radius: 12px;
     padding: 8px;
-    box-shadow: 0 0 30px rgba(0, 229, 255, 0.2), inset 0 0 20px rgba(0, 0, 0, 0.8);
+    box-shadow: 0 0 24px rgba(0, 229, 255, 0.2), inset 0 0 18px rgba(0, 0, 0, 0.8);
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 100%;
-    max-width: 460px;
+    /* Keeps the frame compact on phones and desktop */
+    width: min(100%, 410px);
+    max-height: 100svh;
 }
 
 .header {
     width: 100%;
     text-align: center;
     margin-bottom: 6px;
+    flex-shrink: 0;
 }
 
 h1 {
     color: #ffde00;
-    font-size: 1.35rem;
+    font-size: clamp(1.2rem, 5.2vw, 1.8rem);
     letter-spacing: 2px;
     text-shadow: 2px 2px 0px #d90429;
     margin-bottom: 4px;
@@ -70,7 +78,7 @@ h1 {
 #score,
 #high-score,
 #balls {
-    font-size: 1.05rem;
+    font-size: clamp(0.95rem, 3.8vw, 1.25rem);
     font-weight: bold;
     color: #ffffff;
     letter-spacing: 1px;
@@ -78,15 +86,17 @@ h1 {
 
 .canvas-wrapper {
     position: relative;
-    /* Cap height so header + canvas + buttons fit inside a standard phone screen */
-    height: min(560px, calc(100dvh - 175px));
+    /* Size by available height first, then clamp to container width while preserving 3:4 */
+    height: min(520px, calc(100svh - 172px));
+    width: auto;
     max-width: 100%;
     aspect-ratio: 480 / 640;
     border: 3px solid #ff006e;
     background-color: #000000;
-    box-shadow: 0 0 15px rgba(255, 0, 110, 0.4);
+    box-shadow: 0 0 15px rgba(255, 0, 110, 0.35);
     overflow: hidden;
     touch-action: none;
+    flex-shrink: 1;
 }
 
 canvas {
@@ -94,7 +104,6 @@ canvas {
     width: 100%;
     height: 100%;
     background-color: #050811;
-    /* Subtle scanline effect */
     background-image: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
     background-size: 100% 4px;
 }
@@ -102,13 +111,13 @@ canvas {
 .overlay {
     position: absolute;
     inset: 0;
-    background: rgba(5, 8, 17, 0.88);
+    background: rgba(5, 8, 17, 0.84);
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     text-align: center;
-    padding: 14px;
+    padding: 10px;
     cursor: pointer;
 }
 
@@ -118,26 +127,26 @@ canvas {
 
 #overlay-title {
     color: #00f5d4;
-    font-size: clamp(1.3rem, 6vw, 2rem);
-    margin-bottom: 8px;
+    font-size: clamp(1.2rem, 5.5vw, 1.9rem);
+    margin-bottom: 6px;
     text-shadow: 2px 2px #ff006e;
     animation: blink 1.2s infinite;
 }
 
 #overlay-sub {
     color: #ffde00;
-    font-size: clamp(0.8rem, 3.5vw, 1.05rem);
-    margin-bottom: 12px;
+    font-size: clamp(0.75rem, 3.2vw, 1rem);
+    margin-bottom: 10px;
     font-weight: bold;
 }
 
 .controls-guide {
     background: #141824;
     border: 2px solid #3a86ff;
-    padding: 10px 12px;
+    padding: 8px 10px;
     text-align: left;
-    font-size: clamp(0.7rem, 2.8vw, 0.82rem);
-    line-height: 1.5;
+    font-size: clamp(0.68rem, 2.6vw, 0.8rem);
+    line-height: 1.45;
     color: #e0fbfc;
     max-width: 100%;
 }
@@ -148,6 +157,7 @@ canvas {
     width: 100%;
     margin-top: 8px;
     gap: 6px;
+    flex-shrink: 0;
 }
 
 .retro-btn {
@@ -158,7 +168,7 @@ canvas {
     padding: 10px 4px;
     font-family: inherit;
     font-weight: bold;
-    font-size: 0.72rem;
+    font-size: clamp(0.68rem, 2.9vw, 0.82rem);
     cursor: pointer;
     border-radius: 4px;
     box-shadow: 0 3px 0 #1d3557;
@@ -173,6 +183,39 @@ canvas {
 .launch-btn {
     background-color: #d90429;
     box-shadow: 0 3px 0 #8d0801;
+}
+
+/* Extra-tight fit for shorter mobile screens in Chrome */
+@media (max-height: 700px) {
+    .crt-container {
+        padding: 6px;
+        max-width: 380px;
+    }
+
+    .header {
+        margin-bottom: 4px;
+    }
+
+    h1 {
+        font-size: 1.15rem;
+        margin-bottom: 3px;
+    }
+
+    .scoreboard {
+        padding: 3px 5px;
+    }
+
+    .canvas-wrapper {
+        height: min(460px, calc(100svh - 148px));
+    }
+
+    .touch-controls {
+        margin-top: 6px;
+    }
+
+    .retro-btn {
+        padding: 8px 4px;
+    }
 }
 
 @keyframes blink {
