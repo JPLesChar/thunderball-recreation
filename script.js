@@ -106,11 +106,11 @@ let plunger = {
 const leftFlipper = {
   x: 145,
   y: 575,
-  length: 70,
+  length: 72,
   width: 13,
-  restAngle: 0.44,
-  activeAngle: -0.58,
-  angle: 0.44,
+  restAngle: 0.46,
+  activeAngle: -0.66,
+  angle: 0.46,
   angularVel: 0,
   swingWindow: 0,
   pressed: false,
@@ -120,16 +120,17 @@ const leftFlipper = {
 const rightFlipper = {
   x: 295,
   y: 575,
-  length: 70,
+  length: 72,
   width: 13,
-  restAngle: Math.PI - 0.44,
-  activeAngle: Math.PI + 0.58,
-  angle: Math.PI - 0.44,
+  restAngle: Math.PI - 0.46,
+  activeAngle: Math.PI + 0.66,
+  angle: Math.PI - 0.46,
   angularVel: 0,
   swingWindow: 0,
   pressed: false,
   side: 'right'
 };
+
 
 // Odyssey² Blocky Playfield Elements
 const bumpers = [
@@ -397,10 +398,11 @@ function resolveFlipperCollision(flipper) {
     const isSwingingUp = !tilted && (flipper.swingWindow > 0 || (flipper.pressed && flipper.angularVel !== 0));
 
     if (isSwingingUp) {
-      const shotSpeed = 9.5 + reach * 5.5;
-      const inwardX = flipper.side === 'left' ? 0.42 : -0.42;
-      const aimX = nx * 0.75 + inwardX * (1 - reach * 0.5);
-      const aimY = Math.min(ny, -0.65);
+      const shotSpeed = 13.5 + reach * 6.5; // ~15.1 near base up to ~20.0 near tip
+      // Bias toward upward travel and across/up the table rather than straight into the center drain
+      const crossX = flipper.side === 'left' ? 0.35 : -0.35;
+      const aimX = nx * 0.55 + crossX * reach;
+      const aimY = -0.92 - reach * 0.18;
       const aimLen = Math.hypot(aimX, aimY) || 1;
 
       ball.vx = (aimX / aimLen) * shotSpeed;
@@ -409,6 +411,7 @@ function resolveFlipperCollision(flipper) {
       flipper.swingWindow = 0;
       playTone(340 + reach * 160, 0.08, 'square', 560);
     }
+
   }
 }
 
