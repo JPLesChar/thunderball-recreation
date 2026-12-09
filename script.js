@@ -418,7 +418,7 @@ function update() {
 
           // Ensure normal points outward from triangle center
           if ((closest.x + nx - cx) ** 2 + (closest.y + ny - cy) ** 2 <
-            (closest.x - nx - cx) ** 2 + (closest.y - ny - cy) ** 2) {
+              (closest.x - nx - cx) ** 2 + (closest.y - ny - cy) ** 2) {
             nx = -nx;
             ny = -ny;
           }
