@@ -33,19 +33,6 @@ body {
     width: 100%;
 }
 
-.canvas-wrapper {
-    position: relative;
-    /* Fit both screen width and remaining vertical space while keeping 480:640 (0.75) ratio */
-    width: min(100%, calc((100dvh - 185px) * 0.75));
-    aspect-ratio: 480 / 640;
-    border: 3px solid #ff006e;
-    background-color: #000000;
-    box-shadow: 0 0 15px rgba(255, 0, 110, 0.4);
-    overflow: hidden;
-    touch-action: none;
-    flex-shrink: 1;
-}
-
 .header {
     width: 100%;
     text-align: center;
@@ -92,15 +79,15 @@ h1 {
 
 .canvas-wrapper {
     position: relative;
-    width: 100%;
-    max-width: 480px;
-    max-height: calc(100dvh - 190px);
+    /* Keeps the 480:640 (3:4) aspect ratio while respecting both width and remaining screen height */
+    width: min(100%, calc(min(640px, 100dvh - 185px) * 0.75));
     aspect-ratio: 480 / 640;
     border: 3px solid #ff006e;
     background-color: #000000;
     box-shadow: 0 0 15px rgba(255, 0, 110, 0.4);
     overflow: hidden;
     touch-action: none;
+    flex-shrink: 1;
 }
 
 canvas {
