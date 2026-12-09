@@ -34,9 +34,35 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    /* Keeps the frame compact on phones and desktop */
     width: min(100%, 410px);
     max-height: 100svh;
+    transition: transform 0.05s linear;
+}
+
+.crt-container.nudged {
+    animation: table-shake 0.18s ease-out;
+}
+
+@keyframes table-shake {
+    0% {
+        transform: translate(0, 0);
+    }
+
+    25% {
+        transform: translate(-5px, -4px);
+    }
+
+    50% {
+        transform: translate(5px, -2px);
+    }
+
+    75% {
+        transform: translate(-3px, 2px);
+    }
+
+    100% {
+        transform: translate(0, 0);
+    }
 }
 
 .header {
@@ -46,12 +72,40 @@ body {
     flex-shrink: 0;
 }
 
+.title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
 h1 {
     color: #ffde00;
-    font-size: clamp(1.2rem, 5.2vw, 1.8rem);
+    font-size: clamp(1.15rem, 5vw, 1.65rem);
     letter-spacing: 2px;
     text-shadow: 2px 2px 0px #d90429;
-    margin-bottom: 4px;
+    text-align: left;
+}
+
+.mute-btn {
+    background-color: #1d3557;
+    color: #00f5d4;
+    border: 2px solid #00f5d4;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: bold;
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: manipulation;
+}
+
+.mute-btn.muted {
+    background-color: #2b2d42;
+    color: #ff006e;
+    border-color: #ff006e;
 }
 
 .scoreboard {
@@ -86,7 +140,6 @@ h1 {
 
 .canvas-wrapper {
     position: relative;
-    /* Size by available height first, then clamp to container width while preserving 3:4 */
     height: min(520px, calc(100svh - 172px));
     width: auto;
     max-width: 100%;
@@ -145,7 +198,7 @@ canvas {
     border: 2px solid #3a86ff;
     padding: 8px 10px;
     text-align: left;
-    font-size: clamp(0.68rem, 2.6vw, 0.8rem);
+    font-size: clamp(0.66rem, 2.5vw, 0.78rem);
     line-height: 1.45;
     color: #e0fbfc;
     max-width: 100%;
@@ -156,7 +209,7 @@ canvas {
     justify-content: space-between;
     width: 100%;
     margin-top: 8px;
-    gap: 6px;
+    gap: 5px;
     flex-shrink: 0;
 }
 
@@ -165,10 +218,10 @@ canvas {
     background-color: #3a86ff;
     color: #ffffff;
     border: 2px solid #ffffff;
-    padding: 10px 4px;
+    padding: 10px 2px;
     font-family: inherit;
     font-weight: bold;
-    font-size: clamp(0.68rem, 2.9vw, 0.82rem);
+    font-size: clamp(0.65rem, 2.7vw, 0.78rem);
     cursor: pointer;
     border-radius: 4px;
     box-shadow: 0 3px 0 #1d3557;
@@ -180,12 +233,17 @@ canvas {
     box-shadow: 0 1px 0 #1d3557;
 }
 
+.nudge-btn {
+    background-color: #ff9f1c;
+    color: #0b0c10;
+    box-shadow: 0 3px 0 #9c5700;
+}
+
 .launch-btn {
     background-color: #d90429;
     box-shadow: 0 3px 0 #8d0801;
 }
 
-/* Extra-tight fit for shorter mobile screens in Chrome */
 @media (max-height: 700px) {
     .crt-container {
         padding: 6px;
@@ -197,8 +255,7 @@ canvas {
     }
 
     h1 {
-        font-size: 1.15rem;
-        margin-bottom: 3px;
+        font-size: 1.1rem;
     }
 
     .scoreboard {
@@ -214,7 +271,7 @@ canvas {
     }
 
     .retro-btn {
-        padding: 8px 4px;
+        padding: 8px 2px;
     }
 }
 
