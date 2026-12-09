@@ -106,7 +106,7 @@ let plunger = {
 const leftFlipper = {
   x: 128,
   y: 576,
-  length: 66,
+  length: 72,
   width: 13,
   restAngle: 0.56,
   activeAngle: -0.66,
@@ -120,7 +120,7 @@ const leftFlipper = {
 const rightFlipper = {
   x: 312,
   y: 576,
-  length: 66,
+  length: 72,
   width: 13,
   restAngle: Math.PI - 0.56,
   activeAngle: Math.PI + 0.66,
