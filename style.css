@@ -12,39 +12,38 @@ body {
     font-family: 'Courier New', Courier, monospace;
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start;
     min-height: 100dvh;
-    padding: 8px;
+    padding: 6px;
     overflow-x: hidden;
     overscroll-behavior: none;
 }
 
 .crt-container {
     background-color: #141824;
-    border: 4px solid #2c3545;
-    border-radius: 14px;
-    padding: 10px;
+    border: 3px solid #2c3545;
+    border-radius: 12px;
+    padding: 8px;
     box-shadow: 0 0 30px rgba(0, 229, 255, 0.2), inset 0 0 20px rgba(0, 0, 0, 0.8);
     display: flex;
     flex-direction: column;
     align-items: center;
-    max-width: min(520px, 100%);
-    max-height: 100dvh;
     width: 100%;
+    max-width: 460px;
 }
 
 .header {
     width: 100%;
     text-align: center;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 h1 {
     color: #ffde00;
-    font-size: clamp(1.35rem, 6vw, 2rem);
-    letter-spacing: 3px;
-    text-shadow: 3px 3px 0px #d90429;
-    margin-bottom: 6px;
+    font-size: 1.35rem;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 0px #d90429;
+    margin-bottom: 4px;
 }
 
 .scoreboard {
@@ -52,7 +51,7 @@ h1 {
     justify-content: space-around;
     background-color: #000000;
     border: 2px solid #3a86ff;
-    padding: 5px 8px;
+    padding: 4px 6px;
     border-radius: 4px;
 }
 
@@ -63,7 +62,7 @@ h1 {
 }
 
 .label {
-    font-size: 0.7rem;
+    font-size: 0.65rem;
     color: #00f5d4;
     font-weight: bold;
 }
@@ -71,7 +70,7 @@ h1 {
 #score,
 #high-score,
 #balls {
-    font-size: clamp(1rem, 4.2vw, 1.4rem);
+    font-size: 1.05rem;
     font-weight: bold;
     color: #ffffff;
     letter-spacing: 1px;
@@ -79,15 +78,15 @@ h1 {
 
 .canvas-wrapper {
     position: relative;
-    /* Keeps the 480:640 (3:4) aspect ratio while respecting both width and remaining screen height */
-    width: min(100%, calc(min(640px, 100dvh - 185px) * 0.75));
+    /* Cap height so header + canvas + buttons fit inside a standard phone screen */
+    height: min(560px, calc(100dvh - 175px));
+    max-width: 100%;
     aspect-ratio: 480 / 640;
     border: 3px solid #ff006e;
     background-color: #000000;
     box-shadow: 0 0 15px rgba(255, 0, 110, 0.4);
     overflow: hidden;
     touch-action: none;
-    flex-shrink: 1;
 }
 
 canvas {
@@ -95,6 +94,7 @@ canvas {
     width: 100%;
     height: 100%;
     background-color: #050811;
+    /* Subtle scanline effect */
     background-image: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
     background-size: 100% 4px;
 }
@@ -118,7 +118,7 @@ canvas {
 
 #overlay-title {
     color: #00f5d4;
-    font-size: clamp(1.4rem, 6.5vw, 2.2rem);
+    font-size: clamp(1.3rem, 6vw, 2rem);
     margin-bottom: 8px;
     text-shadow: 2px 2px #ff006e;
     animation: blink 1.2s infinite;
@@ -126,8 +126,8 @@ canvas {
 
 #overlay-sub {
     color: #ffde00;
-    font-size: clamp(0.85rem, 3.6vw, 1.1rem);
-    margin-bottom: 14px;
+    font-size: clamp(0.8rem, 3.5vw, 1.05rem);
+    margin-bottom: 12px;
     font-weight: bold;
 }
 
@@ -136,7 +136,7 @@ canvas {
     border: 2px solid #3a86ff;
     padding: 10px 12px;
     text-align: left;
-    font-size: clamp(0.72rem, 3vw, 0.85rem);
+    font-size: clamp(0.7rem, 2.8vw, 0.82rem);
     line-height: 1.5;
     color: #e0fbfc;
     max-width: 100%;
@@ -146,8 +146,8 @@ canvas {
     display: flex;
     justify-content: space-between;
     width: 100%;
-    margin-top: 10px;
-    gap: 8px;
+    margin-top: 8px;
+    gap: 6px;
 }
 
 .retro-btn {
@@ -155,13 +155,13 @@ canvas {
     background-color: #3a86ff;
     color: #ffffff;
     border: 2px solid #ffffff;
-    padding: 12px 6px;
+    padding: 10px 4px;
     font-family: inherit;
     font-weight: bold;
-    font-size: clamp(0.72rem, 3.2vw, 0.85rem);
+    font-size: 0.72rem;
     cursor: pointer;
     border-radius: 4px;
-    box-shadow: 0 4px 0 #1d3557;
+    box-shadow: 0 3px 0 #1d3557;
     touch-action: manipulation;
 }
 
@@ -172,7 +172,7 @@ canvas {
 
 .launch-btn {
     background-color: #d90429;
-    box-shadow: 0 4px 0 #8d0801;
+    box-shadow: 0 3px 0 #8d0801;
 }
 
 @keyframes blink {
