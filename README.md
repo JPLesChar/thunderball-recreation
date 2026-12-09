@@ -1,4 +1,4 @@
-# thunderball-recreation
+thunderball-recreation
 Retro Pinball Engine inspired by Magnavox Thunderball
 # Thunderball! Historical Recreation
 
@@ -28,7 +28,7 @@ The project is developed entirely from scratch and does not contain original gam
 - Keyboard and touch controls
 - Responsive layout
 
-### Planned
+## Planned
 - Authentic playfield recreation
 - Sound effects inspired by the original hardware
 - Multiple difficulty settings
