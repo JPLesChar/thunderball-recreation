@@ -1,1 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
 
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THUNDERBALL! (1979) - Odyssey² Tribute</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#141824">
+
+</head>
+
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./service-worker.js').catch((err) => {
+                console.error('Service worker registration failed:', err);
+            });
+        });
+    }
+</script>
+
+
+<body>
+    <div class="crt-container">
+        <div class="header">
+            <h1>THUNDERBALL!</h1>
+            <div class="scoreboard">
+                <div class="score-box">
+                    <span class="label">SCORE</span>
+                    <span id="score">00000</span>
+                </div>
+                <div class="score-box">
+                    <span class="label">HIGH</span>
+                    <span id="high-score">00000</span>
+                </div>
+                <div class="score-box">
+                    <span class="label">BALL</span>
+                    <span id="balls">3</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="480" height="640"></canvas>
+            <div id="overlay" class="overlay">
+                <h2 id="overlay-title">SELECT GAME</h2>
+                <p id="overlay-sub">PRESS [SPACE] OR CLICK TO START</p>
+                <div class="controls-guide">
+                    <p><strong>Z / LEFT ARROW:</strong> Left Flipper</p>
+                    <p><strong>M / RIGHT ARROW:</strong> Right Flipper</p>
+                    <p><strong>DOWN ARROW / SPACE (Hold & Release):</strong> Plunger</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile / On-screen Controls -->
+        <div class="touch-controls">
+            <button id="btn-left" class="retro-btn">LEFT FLIPPER</button>
+            <button id="btn-launch" class="retro-btn launch-btn">PLUNGER</button>
+            <button id="btn-right" class="retro-btn">RIGHT FLIPPER</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
