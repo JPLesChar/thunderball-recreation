@@ -105,8 +105,8 @@ let plunger = {
 // Flippers
 const leftFlipper = {
   x: 128,
-  y: 576,
-  length: 80,
+  y: 548,
+  length: 66,
   width: 13,
   restAngle: 0.56,
   activeAngle: -0.66,
@@ -119,8 +119,8 @@ const leftFlipper = {
 
 const rightFlipper = {
   x: 312,
-  y: 576,
-  length: 80,
+  y: 548,
+  length: 66,
   width: 13,
   restAngle: Math.PI - 0.56,
   activeAngle: Math.PI + 0.66,
@@ -130,6 +130,7 @@ const rightFlipper = {
   pressed: false,
   side: 'right'
 };
+
 
 
 
@@ -162,8 +163,8 @@ const walls = [
   { x1: 435, y1: 120, x2: 435, y2: 620 },
   { x1: 380, y1: 20, x2: 465, y2: 95 },
   { x1: 20, y1: 95, x2: 100, y2: 20 },
-  { x1: 20, y1: 520, x2: 145, y2: 575 },
-  { x1: 435, y1: 520, x2: 295, y2: 575 },
+  { x1: 20, y1: 495, x2: 128, y2: 548 },
+  { x1: 435, y1: 495, x2: 312, y2: 548 },
   { x1: 185, y1: 55, x2: 185, y2: 105 },
   { x1: 250, y1: 55, x2: 250, y2: 105 }
 ];
