@@ -418,7 +418,7 @@ function update() {
 
           // Ensure normal points outward from triangle center
           if ((closest.x + nx - cx) ** 2 + (closest.y + ny - cy) ** 2 <
-              (closest.x - nx - cx) ** 2 + (closest.y - ny - cy) ** 2) {
+            (closest.x - nx - cx) ** 2 + (closest.y - ny - cy) ** 2) {
             nx = -nx;
             ny = -ny;
           }
@@ -524,6 +524,7 @@ function draw() {
   ctx.textAlign = 'center';
   ctx.fillText('ODYSSEY²', 220, 385);
   ctx.fillText('THUNDERBALL', 220, 412);
+  ctx.fillText('TRIBUTE', 220, 439);
 
   // Draw Walls (Chunky retro lines)
   ctx.strokeStyle = '#3a86ff';
