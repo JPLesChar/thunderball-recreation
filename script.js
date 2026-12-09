@@ -112,10 +112,9 @@ const lanes = [
 
 // Slingshots (Triangles above flippers)
 const slingshots = [
-  { x1: 75, y1: 440, x2: 115, y2: 520, x3: 75, y3: 520, flash: 0, cooldown: 0 },
-  { x1: 365, y1: 440, x2: 325, y2: 520, x3: 365, y3: 520, flash: 0, cooldown: 0 }
+  { x1: 75, y1: 440, x2: 115, y2: 520, x3: 75, y3: 520, flash: 0 },
+  { x1: 365, y1: 440, x2: 325, y2: 520, x3: 365, y3: 520, flash: 0 }
 ];
-
 
 // Static Walls (Playfield boundaries & shooter lane)
 const walls = [
