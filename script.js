@@ -131,8 +131,13 @@ const rightFlipper = {
   side: 'right'
 };
 
-
-
+// Small passive post centered below the flippers
+const centerPost = {
+  x: 220,
+  y: 586,
+  r: 10,
+  color: '#3a86ff'
+};
 
 // Odyssey² Blocky Playfield Elements
 const bumpers = [
@@ -154,7 +159,6 @@ const slingshots = [
   { x1: 75, y1: 412, x2: 112, y2: 492, x3: 75, y3: 492, flash: 0, cooldown: 0 },
   { x1: 365, y1: 412, x2: 328, y2: 492, x3: 365, y3: 492, flash: 0, cooldown: 0 }
 ];
-
 
 // Static Walls (Playfield boundaries & shooter lane)
 const walls = [
@@ -401,8 +405,7 @@ function resolveFlipperCollision(flipper) {
     const isSwingingUp = !tilted && (flipper.swingWindow > 0 || (flipper.pressed && flipper.angularVel !== 0));
 
     if (isSwingingUp) {
-      const shotSpeed = 13.5 + reach * 6.5; // ~15.1 near base up to ~20.0 near tip
-      // Bias toward upward travel and across/up the table rather than straight into the center drain
+      const shotSpeed = 13.5 + reach * 6.5;
       const crossX = flipper.side === 'left' ? 0.35 : -0.35;
       const aimX = nx * 0.55 + crossX * reach;
       const aimY = -0.92 - reach * 0.18;
@@ -414,7 +417,6 @@ function resolveFlipperCollision(flipper) {
       flipper.swingWindow = 0;
       playTone(340 + reach * 160, 0.08, 'square', 560);
     }
-
   }
 }
 
@@ -504,6 +506,25 @@ function update() {
         }
       }
     });
+
+    // Passive Center Post Collision
+    {
+      const dx = ball.x - centerPost.x;
+      const dy = ball.y - centerPost.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < BALL_RADIUS + centerPost.r && dist > 0.0001) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        ball.x = centerPost.x + nx * (BALL_RADIUS + centerPost.r);
+        ball.y = centerPost.y + ny * (BALL_RADIUS + centerPost.r);
+
+        const dot = ball.vx * nx + ball.vy * ny;
+        if (dot < 0) {
+          ball.vx = (ball.vx - 1.55 * dot * nx) * 0.9;
+          ball.vy = (ball.vy - 1.55 * dot * ny) * 0.9;
+        }
+      }
+    }
 
     // Slingshot Collisions
     slingshots.forEach(sl => {
@@ -713,6 +734,15 @@ function draw() {
     ctx.strokeRect(0, -f.width / 2, f.length, f.width);
     ctx.restore();
   });
+
+  // Draw Passive Center Post
+  ctx.fillStyle = centerPost.color;
+  ctx.beginPath();
+  ctx.arc(centerPost.x, centerPost.y, centerPost.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
   // Draw Ball
   ctx.fillStyle = '#ffffff';

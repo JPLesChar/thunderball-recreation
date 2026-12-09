@@ -1,4 +1,4 @@
-const CACHE_NAME = 'thunderball-odyssey2-v5';
+const CACHE_NAME = 'thunderball-odyssey2-v6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
