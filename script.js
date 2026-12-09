@@ -104,13 +104,13 @@ let plunger = {
 
 // Flippers
 const leftFlipper = {
-  x: 145,
-  y: 575,
-  length: 72,
+  x: 128,
+  y: 576,
+  length: 66,
   width: 13,
-  restAngle: 0.46,
+  restAngle: 0.56,
   activeAngle: -0.66,
-  angle: 0.46,
+  angle: 0.56,
   angularVel: 0,
   swingWindow: 0,
   pressed: false,
@@ -118,18 +118,19 @@ const leftFlipper = {
 };
 
 const rightFlipper = {
-  x: 295,
-  y: 575,
-  length: 72,
+  x: 312,
+  y: 576,
+  length: 66,
   width: 13,
-  restAngle: Math.PI - 0.46,
+  restAngle: Math.PI - 0.56,
   activeAngle: Math.PI + 0.66,
-  angle: Math.PI - 0.46,
+  angle: Math.PI - 0.56,
   angularVel: 0,
   swingWindow: 0,
   pressed: false,
   side: 'right'
 };
+
 
 
 // Odyssey² Blocky Playfield Elements
