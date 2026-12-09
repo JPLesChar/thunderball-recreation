@@ -106,12 +106,13 @@ let plunger = {
 const leftFlipper = {
   x: 145,
   y: 575,
-  length: 68,
-  width: 12,
-  restAngle: 0.42,
-  activeAngle: -0.45,
-  angle: 0.42,
+  length: 70,
+  width: 13,
+  restAngle: 0.44,
+  activeAngle: -0.58,
+  angle: 0.44,
   angularVel: 0,
+  swingWindow: 0,
   pressed: false,
   side: 'left'
 };
@@ -119,12 +120,13 @@ const leftFlipper = {
 const rightFlipper = {
   x: 295,
   y: 575,
-  length: 68,
-  width: 12,
-  restAngle: Math.PI - 0.42,
-  activeAngle: Math.PI + 0.45,
-  angle: Math.PI - 0.42,
+  length: 70,
+  width: 13,
+  restAngle: Math.PI - 0.44,
+  activeAngle: Math.PI + 0.58,
+  angle: Math.PI - 0.44,
   angularVel: 0,
+  swingWindow: 0,
   pressed: false,
   side: 'right'
 };
@@ -228,7 +230,6 @@ function nudgeTable() {
   nudgeCount++;
   nudgeCooldown = 25;
 
-  // Trigger cabinet shake animation
   cabinet.classList.remove('nudged');
   void cabinet.offsetWidth;
   cabinet.classList.add('nudged');
@@ -242,7 +243,6 @@ function nudgeTable() {
     return;
   }
 
-  // Apply upward and slight horizontal bump when ball is in playfield
   if (!ball.inLane) {
     const sidePush = (ball.x < 220 ? 1 : -1) * 1.6;
     ball.vx += sidePush;
@@ -251,6 +251,16 @@ function nudgeTable() {
 
   showBanner(nudgeCount === 2 ? 'DANGER!' : 'NUDGE!', 45);
   playTone(160, 0.1, 'square', 240);
+}
+
+function pressFlipper(flipper) {
+  if (tilted || gameState !== 'PLAYING') return;
+  initAudio();
+  if (!flipper.pressed) {
+    flipper.swingWindow = 10;
+    playTone(180, 0.06, 'square', 280);
+  }
+  flipper.pressed = true;
 }
 
 // Input Handling
@@ -278,16 +288,10 @@ window.addEventListener('keydown', (e) => {
     }
   }
   if (e.code === 'KeyZ' || e.code === 'ArrowLeft') {
-    if (!tilted && !leftFlipper.pressed && gameState === 'PLAYING') {
-      playTone(180, 0.06, 'square', 280);
-    }
-    if (!tilted) leftFlipper.pressed = true;
+    pressFlipper(leftFlipper);
   }
   if (e.code === 'KeyM' || e.code === 'ArrowRight') {
-    if (!tilted && !rightFlipper.pressed && gameState === 'PLAYING') {
-      playTone(180, 0.06, 'square', 280);
-    }
-    if (!tilted) rightFlipper.pressed = true;
+    pressFlipper(rightFlipper);
   }
 });
 
@@ -313,19 +317,11 @@ const btnRight = document.getElementById('btn-right');
 const btnNudge = document.getElementById('btn-nudge');
 const btnLaunch = document.getElementById('btn-launch');
 
-btnLeft.addEventListener('pointerdown', () => {
-  if (tilted) return;
-  leftFlipper.pressed = true;
-  playTone(180, 0.06, 'square', 280);
-});
+btnLeft.addEventListener('pointerdown', () => pressFlipper(leftFlipper));
 btnLeft.addEventListener('pointerup', () => leftFlipper.pressed = false);
 btnLeft.addEventListener('pointerleave', () => leftFlipper.pressed = false);
 
-btnRight.addEventListener('pointerdown', () => {
-  if (tilted) return;
-  rightFlipper.pressed = true;
-  playTone(180, 0.06, 'square', 280);
-});
+btnRight.addEventListener('pointerdown', () => pressFlipper(rightFlipper));
 btnRight.addEventListener('pointerup', () => rightFlipper.pressed = false);
 btnRight.addEventListener('pointerleave', () => rightFlipper.pressed = false);
 
@@ -351,19 +347,21 @@ function closestPointOnSegment(px, py, x1, y1, x2, y2) {
   return { x: x1 + t * dx, y: y1 + t * dy };
 }
 
-function updateFlipper(flipper) {
+function stepFlipperAngle(flipper, dtSteps) {
   const prevAngle = flipper.angle;
   const target = (!tilted && flipper.pressed) ? flipper.activeAngle : flipper.restAngle;
-  const speed = 0.38;
+  const rate = (!tilted && flipper.pressed) ? 0.24 * dtSteps : 0.11 * dtSteps;
 
-  if (Math.abs(target - flipper.angle) < speed) {
+  if (Math.abs(target - flipper.angle) <= rate) {
     flipper.angle = target;
   } else {
-    flipper.angle += Math.sign(target - flipper.angle) * speed;
+    flipper.angle += Math.sign(target - flipper.angle) * rate;
   }
-  flipper.angularVel = flipper.angle - prevAngle;
 
-  // Collision with ball
+  flipper.angularVel = flipper.angle - prevAngle;
+}
+
+function resolveFlipperCollision(flipper) {
   const tipX = flipper.x + Math.cos(flipper.angle) * flipper.length;
   const tipY = flipper.y + Math.sin(flipper.angle) * flipper.length;
   const closest = closestPointOnSegment(ball.x, ball.y, flipper.x, flipper.y, tipX, tipY);
@@ -373,22 +371,43 @@ function updateFlipper(flipper) {
   const dist = Math.hypot(distX, distY);
   const minDist = BALL_RADIUS + flipper.width / 2;
 
-  if (dist < minDist && dist > 0) {
+  if (dist < minDist && dist > 0.0001) {
     const nx = distX / dist;
     const ny = distY / dist;
-    ball.x = closest.x + nx * minDist;
-    ball.y = closest.y + ny * minDist;
 
-    const dot = ball.vx * nx + ball.vy * ny;
-    ball.vx = (ball.vx - 2 * dot * nx) * 0.85;
-    ball.vy = (ball.vy - 2 * dot * ny) * 0.85;
+    ball.x = closest.x + nx * (minDist + 0.4);
+    ball.y = closest.y + ny * (minDist + 0.4);
 
-    if (!tilted && flipper.pressed && Math.abs(flipper.angularVel) > 0.01) {
-      const distFromPivot = Math.hypot(closest.x - flipper.x, closest.y - flipper.y);
-      const boost = (distFromPivot / flipper.length) * 11;
-      ball.vy -= boost;
-      ball.vx += (flipper.side === 'left' ? 1 : -1) * (boost * 0.35);
-      playTone(320, 0.08, 'square', 480);
+    const rx = closest.x - flipper.x;
+    const ry = closest.y - flipper.y;
+    const surfVx = -ry * flipper.angularVel * 4;
+    const surfVy = rx * flipper.angularVel * 4;
+
+    const relVx = ball.vx - surfVx;
+    const relVy = ball.vy - surfVy;
+    const relDot = relVx * nx + relVy * ny;
+
+    if (relDot < 0) {
+      const restitution = 0.72;
+      ball.vx = relVx - (1 + restitution) * relDot * nx + surfVx * 0.45;
+      ball.vy = relVy - (1 + restitution) * relDot * ny + surfVy * 0.45;
+    }
+
+    const reach = Math.min(1, Math.max(0.25, Math.hypot(rx, ry) / flipper.length));
+    const isSwingingUp = !tilted && (flipper.swingWindow > 0 || (flipper.pressed && flipper.angularVel !== 0));
+
+    if (isSwingingUp) {
+      const shotSpeed = 9.5 + reach * 5.5;
+      const inwardX = flipper.side === 'left' ? 0.42 : -0.42;
+      const aimX = nx * 0.75 + inwardX * (1 - reach * 0.5);
+      const aimY = Math.min(ny, -0.65);
+      const aimLen = Math.hypot(aimX, aimY) || 1;
+
+      ball.vx = (aimX / aimLen) * shotSpeed;
+      ball.vy = (aimY / aimLen) * shotSpeed;
+
+      flipper.swingWindow = 0;
+      playTone(340 + reach * 160, 0.08, 'square', 560);
     }
   }
 }
@@ -398,19 +417,20 @@ function update() {
 
   if (nudgeCooldown > 0) nudgeCooldown--;
   if (statusBannerTimer > 0 && !tilted) statusBannerTimer--;
+  if (leftFlipper.swingWindow > 0) leftFlipper.swingWindow--;
+  if (rightFlipper.swingWindow > 0) rightFlipper.swingWindow--;
 
   // Plunger charge
   if (plunger.charging && plunger.charge < plunger.maxCharge) {
     plunger.charge += 0.45;
   }
 
-  // Update Flippers
-  updateFlipper(leftFlipper);
-  updateFlipper(rightFlipper);
-
   // Sub-stepping for reliable collision detection
   const steps = 4;
   for (let s = 0; s < steps; s++) {
+    stepFlipperAngle(leftFlipper, 1);
+    stepFlipperAngle(rightFlipper, 1);
+
     if (!(ball.inLane && ball.y >= 540 - plunger.charge * 1.2 && Math.abs(ball.vy) < 0.5)) {
       ball.vy += GRAVITY / steps;
       ball.vx *= Math.pow(FRICTION, 1 / steps);
@@ -451,6 +471,10 @@ function update() {
         }
       }
     });
+
+    // Flipper Collisions
+    resolveFlipperCollision(leftFlipper);
+    resolveFlipperCollision(rightFlipper);
 
     // Bumper Collisions
     bumpers.forEach(b => {
