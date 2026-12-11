@@ -31,5 +31,5 @@ An unofficial browser-based pinball recreation inspired by **Thunderball!** (197
 ├── icon-192.png        # 192x192 PWA icon (add to repo root)
 └── icon-512.png        # 512x512 PWA icon (add to repo root)
 
-## Disclaimer
+Disclaimer
 This is an unofficial fan tribute and is not affiliated with or endorsed by Magnavox or Philips.
