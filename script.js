@@ -420,8 +420,17 @@ function resolveFlipperCollision(flipper) {
   }
 }
 
+let lastPhysicsTick = 0;
+
 function update() {
   if (gameState !== 'PLAYING') return;
+
+  const now = performance.now();
+  // Prevent physics from advancing faster than once every 15.5 ms (~60 Hz)
+  if (now - lastPhysicsTick < 15.5) {
+    return;
+  }
+  lastPhysicsTick = now;
 
   if (nudgeCooldown > 0) nudgeCooldown--;
   if (statusBannerTimer > 0 && !tilted) statusBannerTimer--;
@@ -753,10 +762,29 @@ function draw() {
   ctx.fillRect(ball.x - 3, ball.y - 3, 4, 4);
 }
 
+const FIXED_STEP_MS = 1000 / 60;
+let lastFrameTime = performance.now();
+let accumulator = 0;
+let rafId = null;
+
 function loop() {
-  update();
+  const currentTime = performance.now();
+  // Cap elapsed frame time at 50 ms so switching tabs or backgrounding does not cause a speed burst
+  const frameDelta = Math.min(currentTime - lastFrameTime, 50);
+  lastFrameTime = currentTime;
+  accumulator += frameDelta;
+
+  while (accumulator >= FIXED_STEP_MS) {
+    update();
+    accumulator -= FIXED_STEP_MS;
+  }
+
   draw();
-  requestAnimationFrame(loop);
+  rafId = requestAnimationFrame(loop);
 }
 
-loop();
+if (rafId !== null) {
+  cancelAnimationFrame(rafId);
+}
+lastFrameTime = performance.now();
+rafId = requestAnimationFrame(loop);
